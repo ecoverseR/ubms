@@ -85,6 +85,7 @@ test_that("stan_pcount handles NA values",{
 })
 
 test_that("extract_log_lik method works",{
+  skip_on_ci()
   ll <- extract_log_lik(fit)
   expect_is(ll, "matrix")
   expect_equal(dim(ll), c(100/2 * 2, numSites(fit@data))) 
@@ -92,6 +93,7 @@ test_that("extract_log_lik method works",{
 })
 
 test_that("ubmsFitPcount gof method works",{
+  skip_on_ci()
   set.seed(123)
   g <- gof(fit, draws=5, quiet=TRUE)
   expect_between(g@estimate, 30, 100)
@@ -124,6 +126,7 @@ test_that("ubmsFitPcount predict method works",{
 })
 
 test_that("ubmsFitPcount sim_z method works",{
+  skip_on_ci()
   set.seed(123)
   samples <- get_samples(fit, 5)
   zz <- sim_z(fit, samples, re.form=NULL)

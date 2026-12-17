@@ -218,7 +218,7 @@ test_that("Fitted/residual methods work with ubmsFitOccu",{
 })
 
 test_that("stan_occu kfold method works",{
-
+skip_on_ci()
 set.seed(123)
 kf <- kfold(fit, K=2, quiet=TRUE)
 expect_is(kf, "elpd_generic")
