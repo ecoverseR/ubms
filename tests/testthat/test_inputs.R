@@ -119,15 +119,45 @@ test_that("get_group_vars returns number of grouping variables",{
 test_that("get_nrandom returns number of levels of each grouping variable",{
   dat <- data.frame(x=factor(c("a","b","c")), y=factor(c("d","e","e")))
   expect_equal(get_nrandom(~x, dat), as.array(0))
-  expect_equal(get_nrandom(~(1|x), dat), as.array(3))
+  expect_equivalent(get_nrandom(~(1|x), dat), as.array(3))
   form <- ~(1|x) + (1|y)
-  expect_equal(get_nrandom(form, dat), as.array(c(3,2)))
+  expect_equivalent(get_nrandom(form, dat), as.array(c(3,2)))
   form <- ~(1|x/y)
   expect_error(get_nrandom(form, dat),
                "Nested random effects (using / and :) are not supported", fixed=TRUE)
   form <- ~(1|x:y)
   expect_error(get_nrandom(form, dat),
                "Nested random effects (using / and :) are not supported", fixed=TRUE)
+
+  # Make sure get_nrandom gives correct number of levels when
+  # reformulas reorders the grouping variables
+  # https://github.com/ecoverseR/ubms/issues/90
+  y <- matrix(
+    c(1, 0, 1, 1,
+      0, 0, 1, 0,
+      1, 1, 0, 1,
+      0, 1, 0, 0),
+    nrow = 4,
+    byrow = TRUE
+  )
+
+  obs <- data.frame(
+    site_id = factor(rep(1:4, each = 4)),
+    year_id = factor(rep(rep(1:2, each = 2), 4))
+  )
+
+  umf <- unmarkedMultFrame(y = y, obsCovs = obs, numPrimary = 2)
+
+  f1 <- ~ (1 | year_id) + (1 | site_id)
+  f2 <- ~ (1 | site_id) + (1 | year_id)
+
+  re1 <- get_reTrms(f1, obs)
+  re2 <- get_reTrms(f2, obs)
+
+  expect_equal(re1$Zt, re2$Zt)
+  expect_equal(diff(re1$Gp), diff(re2$Gp))
+  
+  expect_equal(get_nrandom(f1, obs), get_nrandom(f2, obs))
 })
 
 test_that("get_nrandom handles situation where a factor level is missing in data",{

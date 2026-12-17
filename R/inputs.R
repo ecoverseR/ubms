@@ -140,11 +140,14 @@ get_nrandom <- function(formula, data){
   check_formula(formula, data)
   rand <- reformulas::findbars(formula)
   if(length(rand)==0) return(as.array(0))
+  
+  re <- get_reTrms(formula, data)
 
-  out <- sapply(rand, function(x){
-    col_nm <- as.character(x[[3]])
-    length(levels(as.factor(data[[col_nm]])))
+  col_nms <- rep(names(re$cnms), sapply(re$cnms, length))
+  out <- sapply(col_nms, function(x){
+    length(levels(as.factor((data[[x]]))))
   })
+
   as.array(out)
 }
 
