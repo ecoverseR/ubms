@@ -265,6 +265,12 @@ arma::mat get_loglik_colext(arma::vec y, int M, arma::ivec Tsamp, arma::imat J,
       T = Tsamp_m.size();
       phi_prod = eye(2,2);
 
+      //if site was not sampled in period 1, project initial occupancy
+      //forward to the first sampled period
+      if(Tsamp_m(0) > 0){
+        psi_m = psi_m * get_phi(phi_m, 0, Tsamp_m(0));
+      }
+
       if(T > 1){
         for (int t = 0; t < (T-1); t++){
           phi = get_phi(phi_m, Tsamp_m(t), Tsamp_m(t+1));

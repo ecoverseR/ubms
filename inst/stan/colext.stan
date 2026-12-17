@@ -38,6 +38,13 @@ real lp_colext(array[] int y, array[] int Tsamp, array[] int J, row_vector psi, 
   vector[2] Dpt;
   int idx = 1;
   int end;
+  row_vector[2] psi_t = psi;
+
+  //if site was not sampled in period 1, project initial occupancy forward
+  //to the first sampled period
+  if(Tsamp[1] > 1){
+    psi_t = psi * get_phi(phi_raw, 1, Tsamp[1]);
+  }
 
   if(T > 1){
     for (t in 1:(T-1)){
@@ -52,7 +59,7 @@ real lp_colext(array[] int y, array[] int Tsamp, array[] int J, row_vector psi, 
   end = idx + J[Tsamp[T]] - 1;
   Dpt = get_pY(y[idx:end], logit_p[idx:end], nd[Tsamp[T]]);
 
-  return log(dot_product(psi * phi_prod, Dpt));
+  return log(dot_product(psi_t * phi_prod, Dpt));
 }
 
 //needs fixed

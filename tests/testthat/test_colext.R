@@ -227,3 +227,35 @@ test_that("attempt to fit spatial model fails", {
   expect_error(stan_colext(~x2+RSR(x,y,1),~x4,~1,~1, umf[1:10,], chains=2,
                            iter=100, refresh=0))
 })
+
+test_that("stan_colext likelihood matches unmarked when initial periods are missing",{
+  # Test written by Claude
+  skip_if_not_installed("unmarked")
+  # Small dataset: 10 sites, T = 3 primary periods, J = 3 surveys
+  umf_miss <- umf[1:10,]
+  umf_miss@y[1, 1:3] <- NA  # site 1: period 1 missing
+  umf_miss@y[2, 1:6] <- NA  # site 2: periods 1-2 missing (only period 3 sampled)
+  umf_miss@y[3, 4:6] <- NA  # site 3: middle period missing
+  umf_miss@y[4, 7:9] <- NA  # site 4: last period missing
+ 
+  set.seed(123)
+  fit_miss <- suppressWarnings(stan_colext(~x2, ~x4, ~1, ~x3, umf_miss,
+                                           chains=1, iter=20, refresh=0))
+  # Only need unmarked's negative log-likelihood function, not its estimates
+  fit_unm <- suppressWarnings(colext(~x2, ~x4, ~1, ~x3, umf_miss, se=FALSE))
+ 
+  # Posterior draws, ordered as unmarked expects: psi, col, ext, det
+  beta <- do.call(cbind, lapply(c("state", "col", "ext", "det"), function(s){
+    extract_posterior(fit_miss, paste0("beta_", s))
+  }))
+  expect_equal(ncol(beta), length(coef(fit_unm)))
+  nll_unm <- apply(beta, 1, function(b) fit_unm@nllFun(b))
+ 
+  # Log-likelihood saved by Stan
+  ll_stan <- extract_log_lik(fit_miss)
+  expect_equal(-rowSums(ll_stan), nll_unm, tolerance=1e-6)
+ 
+  # Log-likelihood calculated post hoc in C++ (used when log_lik=FALSE)
+  ll_cpp <- get_loglik(fit_miss, rebuild_inputs(fit_miss))
+  expect_equal(-rowSums(ll_cpp), nll_unm, tolerance=1e-6)
+})
