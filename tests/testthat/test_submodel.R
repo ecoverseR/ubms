@@ -97,8 +97,8 @@ test_that("model.matrix method works",{
   covs <- data.frame(x1=c(1,2,3),x2=c(NA,2,4))
   sm <- ubmsSubmodel("Det", "det", covs, ~x1, "plogis", pri, prc, prs)
   mm <- model.matrix(sm)
-  ref <- structure(c(1, 1, 1, 1, 2, 3), .Dim = 3:2,
-                   .Dimnames =list(c("1","2", "3"), c("(Intercept)", "x1")),
+  ref <- structure(c(1, 1, 1, 1, 2, 3), dim = 3:2,
+                   dimnames =list(c("1","2", "3"), c("(Intercept)", "x1")),
                    assign = 0:1)
   expect_equal(mm, ref)
 })
@@ -108,7 +108,7 @@ test_that("model.matrix works with newdata",{
   sm <- ubmsSubmodel("Det", "det", covs, ~x1, "plogis", pri, prc, prs)
   nd <- data.frame(x1=4, x2=5)
   mm <- model.matrix(sm, nd)
-  ref <- structure(c(1, 4), .Dim = 1:2, .Dimnames = list("1", c("(Intercept)",
+  ref <- structure(c(1, 4), dim = 1:2, dimnames = list("1", c("(Intercept)",
         "x1")), assign = 0:1)
   expect_equal(mm, ref)
 
@@ -137,13 +137,13 @@ test_that("model.matrix handles NAs",{
   covs <- data.frame(x1=c(1,2,3),x2=c(NA,2,4))
   sm <- ubmsSubmodel("Det", "det", covs, ~x1+x2, "plogis", pri, prc, prs)
   mm <- model.matrix(sm)
-  ref <- structure(c(1, 1, 1, 1, 2, 3, NA, 2, 4), .Dim = c(3L, 3L),
-        .Dimnames = list(c("1", "2", "3"), c("(Intercept)", "x1", "x2")),
+  ref <- structure(c(1, 1, 1, 1, 2, 3, NA, 2, 4), dim = c(3L, 3L),
+        dimnames = list(c("1", "2", "3"), c("(Intercept)", "x1", "x2")),
         assign = 0:2)
   expect_equal(mm, ref)
   sm@missing[1] <- TRUE
   mm <- model.matrix(sm, na.rm=TRUE)
-  ref <- structure(c(1, 1, 2, 3, 2, 4), .Dim = 2:3, .Dimnames =
+  ref <- structure(c(1, 1, 2, 3, 2, 4), dim = 2:3, dimnames =
                    list(c("2","3"), c("(Intercept)", "x1", "x2")))
   expect_equal(mm, ref)
 })
@@ -153,8 +153,8 @@ test_that("model.matrix catches invalid factor levels", {
   sm <- ubmsSubmodel("Det", "det", covs, ~x1+x2, "plogis", pri, prc, prs)
   nd <- data.frame(x1=1, x2="a")
   mm <- ubms:::model.matrix(sm, nd)
-  ref <- structure(c(1, 1, 0, 0), .Dim = c(1L, 4L),
-        .Dimnames =list("1",c("(Intercept)", "x1", "x2b", "x2c")),
+  ref <- structure(c(1, 1, 0, 0), dim = c(1L, 4L),
+        dimnames =list("1",c("(Intercept)", "x1", "x2b", "x2c")),
         assign = c(0L, 1L,2L, 2L), contrasts = list(x2 = "contr.treatment"))
   expect_equal(mm, ref)
   nd <- data.frame(x1=1, x2="d")
@@ -166,7 +166,7 @@ test_that("model.matrix handles functions in formulas", {
   sm <- ubmsSubmodel("Det", "det", covs, ~scale(x1), "plogis", pri, prc, prs)
   mm <- model.matrix(sm)
   ref <- structure(c(1, 1, 0.707106781186547, -0.707106781186547),
-                   .Dim = c(2L,2L), .Dimnames = list(c("1", "2"),
+                   dim = c(2L,2L), dimnames = list(c("1", "2"),
                   c("(Intercept)", "scale(x1)")), assign = 0:1)
   expect_equal(mm,ref)
   expect_equal(model.matrix(sm, covs), ref)
@@ -265,14 +265,14 @@ test_that("correct Z matrix is built",{
 
   #Random intercept
   sm <- ubmsSubmodel("Det", "det", covs, ~(1|x3), "plogis", pri, prc, prs)
-  ref <- structure(c(1, 1, 0, 0, 0, 1), .Dim = 3:2,
-                   .Dimnames =list(c("1","2", "3"), c("a", "b")))
+  ref <- structure(c(1, 1, 0, 0, 0, 1), dim = 3:2,
+                   dimnames =list(c("1","2", "3"), c("a", "b")))
   expect_equal(Z_matrix(sm), ref)
 
   #Random slope + intercept
   sm <- ubmsSubmodel("Det", "det", covs, ~(1+x1||x3), "plogis", pri, prc, prs)
-  ref <- structure(c(1, 1, 0, 0, 0, 1, 1, 2, 0, 0, 0, 3), .Dim =3:4,
-                   .Dimnames = list(c("1", "2", "3"), c("a", "b", "a", "b")))
+  ref <- structure(c(1, 1, 0, 0, 0, 1, 1, 2, 0, 0, 0, 3), dim =3:4,
+                   dimnames = list(c("1", "2", "3"), c("a", "b", "a", "b")))
   expect_equal(Z_matrix(sm), ref)
 })
 
@@ -281,20 +281,20 @@ test_that("Missing values are handled when Z matrix is built", {
   sm <- ubmsSubmodel("Det", "det", covs, ~(1|x3), "plogis", pri, prc, prs)
 
   #Random intercept
-  ref <- structure(c(1, 0, 0, 0, 0, 1), .Dim = 3:2,
-                   .Dimnames =list(c("1","2", "3"), c("a", "b")))
+  ref <- structure(c(1, 0, 0, 0, 0, 1), dim = 3:2,
+                   dimnames =list(c("1","2", "3"), c("a", "b")))
 
   #Random slope + intercept
   sm <- ubmsSubmodel("Det", "det", covs, ~(1+x1||x3), "plogis", pri, prc, prs)
-  ref <- structure(c(1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 3), .Dim =3:4,
-                   .Dimnames = list(c("1", "2", "3"), c("a", "b", "a", "b")))
+  ref <- structure(c(1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 3), dim =3:4,
+                   dimnames = list(c("1", "2", "3"), c("a", "b", "a", "b")))
   expect_equal(Z_matrix(sm), ref)
 
   #With missing removed
   sm@missing[1] <- TRUE
   expect_equal(Z_matrix(sm), ref)
-  ref <- structure(c(0, 0, 0, 1, 0, 0, 0, 3), .Dim = c(2L, 4L),
-        .Dimnames = list(c("2", "3"), c("a", "b", "a", "b")))
+  ref <- structure(c(0, 0, 0, 1, 0, 0, 0, 3), dim = c(2L, 4L),
+        dimnames = list(c("2", "3"), c("a", "b", "a", "b")))
   expect_equal(Z_matrix(sm, na.rm=T), ref)
 })
 
@@ -302,7 +302,7 @@ test_that("Generating Z matrix from newdata works", {
   covs <- data.frame(x1=c(1,2,3),x2=c(NA,2,4),x3=factor(c('a','a','b')))
   sm <- ubmsSubmodel("Det", "det", covs, ~(1|x3), "plogis", pri, prc, prs)
   nd <- data.frame(x1=4, x3='b')
-  ref <- structure(c(0, 1), .Dim = 1:2, .Dimnames = list("1", c("a", "b")))
+  ref <- structure(c(0, 1), dim = 1:2, dimnames = list("1", c("a", "b")))
   expect_equal(Z_matrix(sm, nd), ref)
 })
 
