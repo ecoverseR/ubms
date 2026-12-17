@@ -54,6 +54,7 @@ We will use the `crossbill` dataset to illustrate a stacked occupancy model with
 The `crossbill` dataset comes packaged with `ubms` via `unmarked`:
 
 ```{r}
+set.seed(123)
 library(ubms)
 data(crossbill)
 ```

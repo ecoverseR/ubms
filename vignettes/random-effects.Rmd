@@ -52,7 +52,8 @@ We will use the `crossbill` dataset to illustrate a stacked occupancy model with
 The `crossbill` dataset comes packaged with `ubms` via `unmarked`:
 
 
-```r
+``` r
+set.seed(123)
 library(ubms)
 data(crossbill)
 ```
@@ -62,7 +63,7 @@ It contains 9 years of detection/non-detection data for the European crossbill (
 curvirostra*) in Switzerland [@Schmid_2004].
 
 
-```r
+``` r
 dim(crossbill)
 ```
 
@@ -70,7 +71,7 @@ dim(crossbill)
 ## [1] 267  58
 ```
 
-```r
+``` r
 names(crossbill)
 ```
 
@@ -103,7 +104,7 @@ Handling the site-level covariates (which do not change between years) is the ea
 We simply replicate the set of site covariates (which contains one row for each of the original 267 sites) one time per season, and stack each replicate on top of each other vertically with `rbind`.
 
 
-```r
+``` r
 site_covs <- crossbill[,c("id", "ele", "forest")]
 sc_stack <- rbind(site_covs, site_covs, site_covs)
 ```
@@ -112,7 +113,7 @@ We also want to add a factor column called `site` to the stacked site covariates
 We will use this later as our grouping factor for the random effect
 
 
-```r
+``` r
 sc_stack$site <- factor(rep(1:nrow(site_covs), 3))
 head(sc_stack)
 ```
@@ -132,7 +133,7 @@ Our dataset is in a "wide" format where each row is a site and each observation 
 Here is a function that splits a "wide" dataset like this into pieces and stacks them on top of each other.
 
 
-```r
+``` r
 wide_to_stacked <- function(input_df, nyears, surveys_per_year){
   inds <- split(1:(nyears*surveys_per_year), rep(1:nyears, each=surveys_per_year))
   split_df <- lapply(1:nyears, function(i){
@@ -153,14 +154,14 @@ This function can be used to convert both the detection/non-detection data and o
 First, we isolate the detection/non-detection data in `crossbill`:
 
 
-```r
+``` r
 y_wide <- crossbill[, grep("det", names(crossbill), value=TRUE)]
 ```
 
 Next we convert it to stacked format, specifying that we want only the first 3 years, and that each year has 3 observations/surveys:
 
 
-```r
+``` r
 y_stack <- wide_to_stacked(y_wide, nyears=3, surveys_per_year=3)
 dim(y_stack)
 ```
@@ -169,7 +170,7 @@ dim(y_stack)
 ## [1] 801   5
 ```
 
-```r
+``` r
 head(y_stack)
 ```
 
@@ -186,7 +187,7 @@ head(y_stack)
 Finally, we do the same with the `date` observation covariate.
 
 
-```r
+``` r
 date_wide <- crossbill[,grep("date", names(crossbill), value=TRUE)]
 date_stack <- wide_to_stacked(date_wide, 3, 3)
 dim(date_stack)
@@ -199,7 +200,7 @@ dim(date_stack)
 With our stacked datasets constructed, we build our `unmarkedFrame`:
 
 
-```r
+``` r
 umf_stack <- unmarkedFrameOccu(y=y_stack[,1:3], siteCovs=sc_stack,
                          obsCovs=list(date=date_stack[,1:3]))
 head(umf_stack)
@@ -207,17 +208,13 @@ head(umf_stack)
 
 ```
 ## Data frame representation of unmarkedFrame object.
-##    y.1 y.2 y.3 id  ele forest site date.1 date.2 date.3
-## 1    0   0   0  1  450      3    1     34     59     65
-## 2    0   0   0  2  450     21    2     17     33     65
-## 3   NA  NA  NA  3 1050     32    3     NA     NA     NA
-## 4    0   0   0  4  950      9    4     29     59     65
-## 5    0   0   0  5 1150     35    5     24     45     65
-## 6   NA  NA  NA  6  550      2    6     NA     NA     NA
-## 7    0   0   0  7  750      6    7     26     54     74
-## 8    0   0   0  8  650     60    8     23     43     71
-## 9    0   0   0  9  550      5    9     21     36     56
-## 10   0   0   0 10  550     13   10     37     62     75
+##   y.1 y.2 y.3 id  ele forest site date.1 date.2 date.3
+## 1   0   0   0  1  450      3    1     34     59     65
+## 2   0   0   0  2  450     21    2     17     33     65
+## 3  NA  NA  NA  3 1050     32    3     NA     NA     NA
+## 4   0   0   0  4  950      9    4     29     59     65
+## 5   0   0   0  5 1150     35    5     24     45     65
+## 6  NA  NA  NA  6  550      2    6     NA     NA     NA
 ```
 
 ## Fit the Stacked Model
@@ -229,7 +226,7 @@ For example, a random intercept for each level of the covariate `site` is specif
 Including random effects in a model in `ubms` usually significantly increases the run time.
 
 
-```r
+``` r
 fit_stack <- stan_occu(~scale(date) ~scale(ele) + scale(forest) + (1|site), 
                        data=umf_stack, chains=3, iter=500)
 fit_stack
@@ -243,18 +240,19 @@ fit_stack
 ##     (1 | site), data = umf_stack, chains = 3, iter = 500, refresh = 0)
 ## 
 ## Occupancy (logit-scale):
-##                Estimate    SD   2.5% 97.5% n_eff  Rhat
-## (Intercept)       -1.60 0.218 -2.061 -1.21   146 0.998
-## scale(ele)         1.13 0.217  0.729  1.55   312 1.004
-## scale(forest)      1.49 0.223  1.066  1.94   109 1.002
-## sigma [1|site]     1.95 0.319  1.387  2.66    44 1.011
+##                Estimate    SD   2.5% 97.5% n_eff Rhat
+## (Intercept)       -1.57 0.229 -2.029 -1.17 13.98 1.11
+## scale(ele)         1.12 0.212  0.694  1.53 65.89 1.04
+## scale(forest)      1.46 0.240  1.030  1.98 12.58 1.11
+## sigma [1|site]     1.87 0.356  1.167  2.59  6.03 1.25
 ## 
 ## Detection (logit-scale):
-##             Estimate     SD     2.5% 97.5% n_eff  Rhat
-## (Intercept)    0.182 0.0980 -0.00664 0.372  1082 0.998
-## scale(date)    0.337 0.0886  0.15452 0.500  1767 0.997
+##             Estimate     SD    2.5% 97.5% n_eff  Rhat
+## (Intercept)    0.186 0.0947 0.00627 0.365   850 1.001
+## scale(date)    0.335 0.0882 0.14874 0.488   862 0.999
 ## 
-## LOOIC: 1473.761
+## LOOIC: 1474.772
+## Runtime: 21.029 min
 ```
 
 We get warnings; these should be fixed by increasing the iterations.
@@ -267,32 +265,32 @@ Note that this function behaves like the `lme4` version, not like the `unmarked`
 A further caution is that when using an effects parameterization, `ranef` always returns the complete random intercept/slope term for a group (i.e., the mean + random effect, not just the random part).
 
 
-```r
+``` r
 ran <- ranef(fit_stack, submodel="state")
 head(ran$site[[1]])
 ```
 
 ```
 ##           1           2           3           4           5           6 
-## -1.89508002 -1.99838584 -0.30322435  0.06205105  0.39474369 -1.72122316
+## -1.79795550 -2.11387524 -0.35785504  0.09386695  0.28055026 -1.80525607
 ```
 
 You can also generate summary statistics for each random intercept:
 
 
-```r
+``` r
 ran <- ranef(fit_stack, submodel="state", summary=TRUE)
 head(ran$site[[1]])
 ```
 
 ```
-##      Estimate       SD      2.5%    97.5%
-## 1 -1.89508002 1.785040 -5.680523 1.561208
-## 2 -1.99838584 1.753822 -5.530354 1.201788
-## 3 -0.30322435 1.373765 -3.039763 2.464200
-## 4  0.06205105 1.336437 -2.665990 2.442716
-## 5  0.39474369 1.214734 -1.977876 3.013954
-## 6 -1.72122316 1.753082 -5.287677 1.521753
+##      Estimate       SD      2.5%     97.5%
+## 1 -1.79795550 1.709405 -5.610136 1.2845605
+## 2 -2.11387524 1.789359 -6.114590 0.9220799
+## 3 -0.35785504 1.389634 -3.045056 2.5263724
+## 4  0.09386695 1.307954 -2.549782 2.5282093
+## 5  0.28055026 1.166057 -1.838426 2.6395835
+## 6 -1.80525607 1.732703 -5.200168 1.5027174
 ```
 
 # References
