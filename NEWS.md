@@ -1,3 +1,10 @@
+# ubms 1.2.10
+
+* Fix bug in `stan_colext` where the order of random effects in the formula
+  affected output; thanks @liamkendall
+* Fix bug in `stan_colext` where likelihood was calculated incorrectly for
+  sites where the first one or more primary periods are missing
+
 # ubms 1.2.9
 
 * Updated compatibility with upcoming changes to `loo_compare()` output

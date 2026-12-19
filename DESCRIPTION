@@ -1,6 +1,6 @@
 Package: ubms
-Version: 1.2.9.9002
-Date: 2026-12-17
+Version: 1.2.10
+Date: 2026-12-19
 Title: Bayesian Models for Data from Unmarked Animals using 'Stan'
 Authors@R: person("Ken", "Kellner", email="contact@kenkellner.com", 
                   role=c("cre","aut"))
